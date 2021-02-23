@@ -9,8 +9,8 @@ You may need to avoid missing data, presence points, or confine your
 search to a polygon.
 
 `twinkle` provides the `random_points()` function to generate random
-points. Let’s load the three Penobscot Bay datasets, and associated
-points and polygons.
+points. Let’s load the three Penobscot Bay datasets, an associated
+polygon.
 
 ### Load some data
 
@@ -34,27 +34,34 @@ x <- list(
                                        package = "twinkle"))[,,,1:2] ) %>%
   bind_stars(along = 1, nms = c("sst", "slope", "cum"))
 
-
-
-points <- sf::read_sf(system.file("datasets/penbay-points.gpkg", package = 'twinkle')) %>%
-  dplyr::filter(layer %in% (1:2))
-
 poly <- sf::read_sf(system.file("datasets/penbay-polygons.gpkg", package = 'twinkle'))
 ```
 
 ### Just sample everywhere
 
-First we can simply sample everywhere. We’l show the points draped over
+First we can simply sample everywhere. We’ll show the points draped over
 just the bands for the first attribute (in this case ‘sst’).
 
 ``` r
 rnd_pts <- random_points(x)
-plot(x[1,,,], reset = FALSE, key.pos = NULL,
-     main = paste("sst", 1:2),
-     add.geom = list(sf::st_geometry(rnd_pts), col = 'orange', pch = 19))
+par(mfrow = c(1,2))
+i <- 1
+plot(x[1,,,i], reset = FALSE, key.pos = NULL,
+   main = paste("sst", i),
+   add.geom = list(sf::st_geometry(dplyr::filter(rnd_pts, band == i)), 
+                   col = "orange", pch = 19))
+i <- 2
+plot(x[1,,,i], reset = FALSE, key.pos = NULL,
+   main = paste("sst", i),
+   add.geom = list(sf::st_geometry(dplyr::filter(rnd_pts, band == i)), 
+                   col = "olivedrab", pch = 19))
 ```
 
 ![](random_points_files/figure-gfm/sample_everywhere-1.png)<!-- -->
+
+``` r
+par(mfrow = c(1,1))
+```
 
 Let’s look at the contents of the random points (see below). In addition
 to the data values (sst, slope and cum) at each point, we also retrieve
@@ -93,12 +100,24 @@ some simple navigation information about each point.
 
 ``` r
 rnd_pts <- random_points(x, na.rm = TRUE)
-plot(x[1,,,], reset = FALSE, key.pos = NULL,
-     main = paste("sst", 1:2),
-     add.geom = list(sf::st_geometry(rnd_pts), col = 'orange', pch = 19))
+par(mfrow = c(1,2))
+i <- 1
+plot(x[1,,,i], reset = FALSE, key.pos = NULL,
+   main = paste("sst", i),
+   add.geom = list(sf::st_geometry(dplyr::filter(rnd_pts, band == i)), 
+                   col = "orange", pch = 19))
+i <- 2
+plot(x[1,,,i], reset = FALSE, key.pos = NULL,
+   main = paste("sst", i),
+   add.geom = list(sf::st_geometry(dplyr::filter(rnd_pts, band == i)), 
+                   col = "olivedrab", pch = 19))
 ```
 
 ![](random_points_files/figure-gfm/sample_NA-1.png)<!-- -->
+
+``` r
+par(mfrow = c(1,1))
+```
 
 ### Sample within a polygon
 
@@ -108,48 +127,69 @@ At this scale it probably doesn’t matter.
 
 ``` r
 suppressMessages(rnd_pts <- random_points(x, n = 50, polygon = poly))
-plot(x[1,,,], key.pos = NULL,
-     main = paste("sst", 1:2),
-     add.geom = list(sf::st_geometry(rnd_pts), col = 'orange', pch = 19))
+par(mfrow = c(1,2))
+i <- 1
+plot(x[1,,,i], reset = FALSE, key.pos = NULL,
+   main = paste("sst", i),
+   add.geom = list(sf::st_geometry(dplyr::filter(rnd_pts, band == i)), 
+                   col = "orange", pch = 19))
+plot(poly, add = TRUE, border = "pink", color = NA)
+
+i <- 2
+plot(x[1,,,i], reset = FALSE, key.pos = NULL,
+   main = paste("sst", i),
+   add.geom = list(sf::st_geometry(dplyr::filter(rnd_pts, band == i)), 
+                   col = "olivedrab", pch = 19))
+plot(poly, add = TRUE, border = "pink", color = NA)
 ```
 
 ![](random_points_files/figure-gfm/sample_poly-1.png)<!-- -->
 
+``` r
+par(mfrow = c(1,1))
+```
+
 ### Avoid specified points
 
 ``` r
-avoid_pts <- random_points(x, n = 200, polygon = poly) %>%
-  dplyr::mutate(color = "orange")
-```
+suppressMessages(avoid_pts <- random_points(x, n = 50, polygon = poly))
+suppressMessages(pts <- random_points(x, n = 100, points = avoid_pts, polygon  = poly))
 
-    ## although coordinates are longitude/latitude, st_contains assumes that they are planar
+par(mfrow = c(1,2))
+i <- 1
+plot(x[1,,,i], reset = FALSE, key.pos = NULL,
+   main = paste("sst", i),
+   add.geom = list(sf::st_geometry(dplyr::filter(pts, band == i)), 
+                   col = "orange", pch = 19))
+plot(poly, add = TRUE, border = "pink", col = NA)
+plot(sf::st_geometry(dplyr::filter(avoid_pts, band == i)), add = TRUE,
+     pch = 0, col = "steelblue")
 
-``` r
-pts <- random_points(x, n = 100, points = avoid_pts) %>%
-  dplyr::mutate(color = "blue") %>%
-  dplyr::bind_rows(avoid_pts)
-```
-
-    ## although coordinates are longitude/latitude, st_intersects assumes that they are planar
-
-    ## although coordinates are longitude/latitude, st_intersects assumes that they are planar
-
-``` r
-plot(x[1,,,], key.pos = NULL,
-     main = paste("sst", 1:2),
-     add.geom = list(sf::st_geometry(pts), col = pts$color, pch = 19))
+i <- 2
+plot(x[1,,,i], reset = FALSE, key.pos = NULL,
+   main = paste("sst", i),
+   add.geom = list(sf::st_geometry(dplyr::filter(rnd_pts, band == i)), 
+                   col = "olivedrab", pch = 19))
+plot(poly, add = TRUE, border = "pink", col = NA)
+plot(sf::st_geometry(dplyr::filter(avoid_pts, band == i)), add = TRUE, 
+     pch = 0, col = "yellow")
 ```
 
 ![](random_points_files/figure-gfm/sample_avoid-1.png)<!-- -->
 
+``` r
+par(mfrow = c(1,1))
+```
+
 ### Complex limits
 
-You can specify a combination of polygons, pts, and `na.rm`. The order
-of operation is…
+As shown above, you can specify a combination of polygons to search
+within, points to avoid, and `na.rm`. The order of operation is…
 
 -   select n\*m points at random either at large or within `polygon` if
     provided,
 
 -   remove NAs if `na.rm = TRUE`,
 
--   avoid specified points is `!is.null(points)`
+-   avoid specified points is `!is.null(points)` Note that it’s actually
+    cells to avoid as identified by the specified points.
