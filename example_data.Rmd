@@ -10,7 +10,7 @@ library(stars)
 library(twinkle)
 ```
 
-## Penobscot Bay dataset
+## Penobscot Bay Dataset
 
 ### MUR Sea Surface Temperature
 
