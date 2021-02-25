@@ -1,1 +1,1 @@
-Welcome to the twinkle wiki!
+Welcome to the [twinkle](https://github.com/BigelowLab/twinkle) wiki!
