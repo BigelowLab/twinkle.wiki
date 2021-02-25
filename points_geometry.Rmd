@@ -32,11 +32,11 @@ The convex hull is the shape that enclose the extreme extents of a collection of
 
 ```{r convex_hull}
 pts <- sf::read_sf(system.file("datasets/penbay-points.gpkg", package = 'twinkle'))
-    mesh <- points_to_mesh(pts)
+    chull <- points_to_convexhull(pts)
     sst <- stars::read_stars(system.file("datasets/20140601-20140630-sst.tif", package = "twinkle"))
     plot(sst[,,,1],
       main = "sst 2014-01-01",
       reset = FALSE,
       add.geom = list(sf::st_geometry(pts), col = 'blue', pch = 19))
-    plot(sf::st_geometry(mesh), add = TRUE, border = 'orange')
+    plot(sf::st_geometry(chull), add = TRUE, border = 'orange')
 ```
