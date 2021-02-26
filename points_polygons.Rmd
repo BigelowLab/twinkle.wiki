@@ -9,7 +9,9 @@ knitr::opts_chunk$set(echo = TRUE)
 
 ### Load some data
 
-```{r load_packages}
+*[Note warnings and messages about applying planar functions on longitude/latitude coordinates have been suppressed.]*
+
+```{r load_packages, message = FALSE, warning = FALSE}
 library(dplyr)
 library(sf)
 library(stars)
@@ -45,9 +47,9 @@ plot(sf::st_geometry(pts), pch = 1, col = "pink", add = TRUE)
 
 You have some choices with `st_intersects`, `st_intersection`, `st_contains`, and others yikes! We need want to know which **polygons** a point belongs to... which may be from 0 to 2 in this case. I suggest that you play with each so see which works for your needs. In the end we want to add a column to the pts table that is called 'polygon' which could have the values "", "poly", "chull" or "poly+chull".
 
-Let's try `st_intersects` and swap the argument orders to compare.
+Let's try `st_intersects` (but `st_contains` works well) and swap the argument orders to compare.
 
-```{r point_polys_swap}
+```{r point_polys_swap, message = FALSE, warning = FALSE}
 
 i1 <- idx <- sf::st_intersects(polys, pts)
 # Sparse geometry binary predicate list of length 2, where the predicate was `intersects'
@@ -69,9 +71,9 @@ i2 <- sf::st_intersects(pts, polys)
 #  10: 2
 ```
 
-In each case, we get a list or indices - either one element for each polygon with indices of points contained, or one element for each point with indices for each polygon.  We can mine that information to come up with our polygon labels. But there is an alyternative that might be less laborious.
+In each case, we get a list or indices - either one element for each polygon with indices of points contained, or one element for each point with indices for each polygon.  We can mine that information to come up with our polygon labels. But there is an alternative that might be less laborious.
 
-```{r points_poly_label}
+```{r points_poly_label, message = FALSE, warning = FALSE}
 
 # first - get the results as a matrix (rows are points, columns are polys, TRUE means "in")
 i3 <- sf::st_intersects(pts, polys, sparse = FALSE)
@@ -103,5 +105,5 @@ plot(sst[,,,1], reset = F, axes = TRUE,
      add.geom = list(polys, col = NA, border = "orange"))
 plot(sf::st_geometry(pts %>% dplyr::filter(polygon == "poly+chull")), pch = 19, col = "blue", add = TRUE)
 plot(sf::st_geometry(pts %>% dplyr::filter(polygon == "chull")), pch = 19, col = "olivedrab", add = TRUE)
-plot(sf::st_geometry(pts %>% dplyr::filter(polygon == "")), pch = 1, col = "mediumorchid4", add = TRUE)
+plot(sf::st_geometry(pts %>% dplyr::filter(polygon == "")), pch = 1, col = "pink", add = TRUE)
 ```
