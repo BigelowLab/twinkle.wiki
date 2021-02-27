@@ -1,10 +1,14 @@
 Points and Polygons
 ================
 
-### Load some data
+A common task is associating a set of points with various polygons: to
+which polygon feature does a point belong?
 
-*\[Note warnings and messages about applying planar functions on
-longitude/latitude coordinates have been suppressed.\]*
+### An example using provided tools
+
+Here we show how to use the `match_points_to_polygons()` function.
+First, we gather raster data, points and make a multi-record set of
+polygons.
 
 ``` r
 library(dplyr)
@@ -12,6 +16,106 @@ library(sf)
 library(stars)
 library(twinkle)
 
+v <- volcano_multi(what = "bands")
+pts <- volcano_points(x = v)
+y1 <- volcano_polygon()
+y2 <- st_rotate(y1, pi/4)
+y3 <- st_translate(y1, c(-250, 120))
+poly <- dplyr::bind_rows(y1, y2, y3) # make them one object, one polygon per record.
+```
+
+Matches between one set of objects and another can have at least 3
+forms… you chose depending upon your application. Keep in mind that each
+point can belong to zero or more of the polygons. That makes keeping a
+record a bit tricky.
+
+-   A **logical matrix** that has n-point rows and n-polygon columns.
+    Where TRUE a polygon (columns) contains the point (rows).
+
+-   A sparsely populated **ragged list** of vectors of point indices for
+    each of n-polygon vectors. A polygon that contains no points will be
+    empty (length 0), otherwise each element is a vector of point
+    indices each polygon contains.
+
+-   A **string** representation for each point. A string is the
+    concatenation of the polygon indices that contain the point. Points
+    that belong to no polygon are assined `NA`.
+
+First the matrix form. Column and row names are added for illustrative
+purposes.
+
+``` r
+m1 <- match_points_to_polygons(pts, poly, form = 'matrix')
+colnames(m1) <- paste("poly", seq_len(ncol(m1)))
+rownames(m1) <- paste("point", seq_len(nrow(m1)))
+head(m1)
+```
+
+    ##         poly 1 poly 2 poly 3
+    ## point 1  FALSE  FALSE  FALSE
+    ## point 2  FALSE  FALSE  FALSE
+    ## point 3  FALSE  FALSE  FALSE
+    ## point 4  FALSE  FALSE  FALSE
+    ## point 5  FALSE  FALSE   TRUE
+    ## point 6  FALSE  FALSE   TRUE
+
+Next the sparse ragged list. There is one element for each polygon. In
+this case every polygon contains some points.
+
+``` r
+m2 <- match_points_to_polygons(pts, poly, form = 'sparse')
+m2
+```
+
+    ## Sparse geometry binary predicate list of length 3, where the predicate was `contains'
+    ##  1: 10, 16, 31, 45, 48, 56, 62, 73, 84, 87
+    ##  2: 10, 11, 23, 29, 31, 37, 48, 51, 56, 62, ...
+    ##  3: 5, 6, 11, 15, 17, 51, 65, 69, 70, 76
+
+Finally, we can make a string representation with is the concatenation
+of polygon indices. A point that is contained only by polygon 2 will
+have the value “2”, while a point that belongs to all three polygons
+will be labeled “1,2,3”.
+
+``` r
+m3 <- match_points_to_polygons(pts, poly, form = 'string')
+head(m3, 20)
+```
+
+    ##  [1] NA    NA    NA    NA    "3"   "3"   NA    NA    NA    "1,2" "2,3" NA   
+    ## [13] NA    NA    "3"   "1"   "3"   NA    NA    NA
+
+We’ll add the `string` form a column to the `pts` object,and then use it
+to plot.
+
+``` r
+pts <- dplyr::mutate(pts, polygon = m3)
+
+plot(v[,,,1], axes = TRUE, reset = FALSE)
+
+plot(sf::st_geometry(pts), color = 'pink', add = TRUE, pch = 19, cex = 0.5)
+
+plot(y1, col = NA, border = 'purple', add = TRUE)
+plot(sf::st_geometry(pts %>% dplyr::filter(grepl("1", polygon))), 
+     pch = 1, col = 'purple', add = TRUE)
+
+plot(y2, col = NA, border = 'orange', add = TRUE)
+plot(sf::st_geometry(pts %>% dplyr::filter(grepl("2", polygon))), 
+     pch = 2, col = 'orange', add = TRUE, cex = 1.5)
+
+plot(y3, col = NA, border = 'cornflowerblue', add = TRUE)
+plot(sf::st_geometry(pts %>% dplyr::filter(grepl("3", polygon))), 
+     pch = 0, col = 'cornflowerblue', add = TRUE, cex = 1.5)
+```
+
+![](points_polygons_files/figure-gfm/wrappers_plot-1.png)<!-- -->
+
+### A from-scratch example with Penobscot Bay example
+
+Here we show a way to access the point-polygon associations without
+using a wrapper function.
+
+``` r
 sst <- stars::read_stars(system.file("datasets/20140601-20140630-sst.tif", 
                                      package = "twinkle"))
 pts <- sf::read_sf(system.file("datasets/penbay-points.gpkg", 

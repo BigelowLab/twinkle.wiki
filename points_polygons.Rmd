@@ -7,16 +7,86 @@ output: github_document
 knitr::opts_chunk$set(echo = TRUE)
 ```
 
-### Load some data
+A common task is associating a set of points with various polygons: to which polygon feature does a point belong?
 
-*[Note warnings and messages about applying planar functions on longitude/latitude coordinates have been suppressed.]*
+### An example using provided tools
 
-```{r load_packages, message = FALSE, warning = FALSE}
+Here we show how to use the `match_points_to_polygons()` function.  First, we gather raster data, points and make a multi-record set of polygons.
+
+```{r wrappers_load, message = FALSE, warning = FALSE}
 library(dplyr)
 library(sf)
 library(stars)
 library(twinkle)
 
+v <- volcano_multi(what = "bands")
+pts <- volcano_points(x = v)
+y1 <- volcano_polygon()
+y2 <- st_rotate(y1, pi/4)
+y3 <- st_translate(y1, c(-250, 120))
+poly <- dplyr::bind_rows(y1, y2, y3) # make them one object, one polygon per record.
+```
+
+Matches between one set of objects and another can have at least 3 forms... you chose depending upon your application. Keep in mind that each point can belong to zero or more of the polygons.  That makes keeping a record a bit tricky.
+
++ A **logical matrix** that has n-point rows and n-polygon columns.  Where TRUE a polygon (columns) contains the point (rows).
+
++ A sparsely populated **ragged list** of vectors of point indices for each of n-polygon vectors.  A polygon that contains no points will be empty (length 0), otherwise each element is a vector of point indices each polygon contains.
+
++ A **string** representation for each point.  A string is the concatenation of the polygon indices that contain the point. Points that belong to no polygon are assined `NA`.
+
+First the matrix form.  Column and row names are added for illustrative purposes.
+
+```{r wrappers_match1, message = FALSE, warning = FALSE}
+m1 <- match_points_to_polygons(pts, poly, form = 'matrix')
+colnames(m1) <- paste("poly", seq_len(ncol(m1)))
+rownames(m1) <- paste("point", seq_len(nrow(m1)))
+head(m1)
+```
+
+
+Next the sparse ragged list.  There is one element for each polygon.  In this case every polygon contains some points.
+
+```{r wrappers_match2, message = FALSE, warning = FALSE}
+m2 <- match_points_to_polygons(pts, poly, form = 'sparse')
+m2
+```
+
+Finally, we can make a string representation with is the concatenation of polygon indices. A point that is contained only by polygon 2 will have the value "2", while a point that belongs to all three polygons will be labeled "1,2,3".
+
+```{r wrappers_match3, message = FALSE, warning = FALSE}
+m3 <- match_points_to_polygons(pts, poly, form = 'string')
+head(m3, 20)
+```
+
+We'll add the `string` form a column to the `pts` object,and then use it to plot.
+
+```{r wrappers_plot, message = FALSE, warning = FALSE}
+pts <- dplyr::mutate(pts, polygon = m3)
+
+plot(v[,,,1], axes = TRUE, reset = FALSE)
+
+plot(sf::st_geometry(pts), color = 'pink', add = TRUE, pch = 19, cex = 0.5)
+
+plot(y1, col = NA, border = 'purple', add = TRUE)
+plot(sf::st_geometry(pts %>% dplyr::filter(grepl("1", polygon))), 
+     pch = 1, col = 'purple', add = TRUE)
+
+plot(y2, col = NA, border = 'orange', add = TRUE)
+plot(sf::st_geometry(pts %>% dplyr::filter(grepl("2", polygon))), 
+     pch = 2, col = 'orange', add = TRUE, cex = 1.5)
+
+plot(y3, col = NA, border = 'cornflowerblue', add = TRUE)
+plot(sf::st_geometry(pts %>% dplyr::filter(grepl("3", polygon))), 
+     pch = 0, col = 'cornflowerblue', add = TRUE, cex = 1.5)
+```
+
+
+### A from-scratch example with Penobscot Bay example
+
+Here we show a way to access the point-polygon associations without using a wrapper function.
+
+```{r load_packages, message = FALSE, warning = FALSE}
 sst <- stars::read_stars(system.file("datasets/20140601-20140630-sst.tif", 
                                      package = "twinkle"))
 pts <- sf::read_sf(system.file("datasets/penbay-points.gpkg", 
