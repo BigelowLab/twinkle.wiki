@@ -1,7 +1,18 @@
 Example Data
 ================
 
-## Penobscot Bay dataset
+[twinkle](https://github.com/BigelowLab/twinkle) includes three example
+datasets to augment those available in the
+[stars](https://CRAN.R-project.org/package=stars) package and elsewhere.
+These include examples of
+
+- a small subset of [SST satellite data](#penobscot-bay-dataset),
+
+- a `stars` object of the [volcano dataset](#volcano-dataset),
+
+- and a [tiny toy dataset](#tiny-toy-dataset).
+
+## Penobscot Bay Dataset
 
 ### MUR Sea Surface Temperature
 
@@ -38,7 +49,7 @@ cum <- stars::read_stars(system.file("datasets/20140601-20140630-sst_cum.tif",
                                      package = "twinkle"))
 ```
 
-These data are derived from… &gt; JPL MUR MEaSUREs Project. 2015. GHRSST
+These data are derived from… \> JPL MUR MEaSUREs Project. 2015. GHRSST
 Level 4 MUR Global Foundation Sea Surface Temperature Analysis. Ver.
 4.1. PO.DAAC, CA, USA. Dataset accessed \[2021-02-08\] at
 <https://doi.org/10.5067/GHGMR-4FJ04>
@@ -100,7 +111,7 @@ plot(sst[1,,,i], reset = FALSE, key.pos = NULL,
    main = paste("sst", i),
    add.geom = list(sf::st_geometry(dplyr::filter(pts, band == i)), 
                    col = "orange", pch = 19))
-plot(poly, add = TRUE, border = "pink", col = NA)
+plot(poly, add = TRUE, border = "pink", col = NA, lwd = 2)
 
 
 i <- 2
@@ -108,7 +119,7 @@ plot(sst[1,,,i], reset = FALSE, key.pos = NULL,
    main = paste("sst", i),
    add.geom = list(sf::st_geometry(dplyr::filter(pts, band == i)), 
                    col = "olivedrab", pch = 19))
-plot(poly, add = TRUE, border = "pink", col = NA)
+plot(poly, add = TRUE, border = "pink", col = NA, lwd = 2)
 ```
 
 ![](example_data_files/figure-gfm/PenBay-1.png)<!-- -->
@@ -122,14 +133,26 @@ par(mfrow = c(1,1))
 A `stars` version of this [nice
 example](https://waterdata.usgs.gov/blog/inlmiscmaps/) of the built in
 `volcano` dataset. Points and polygons are also provided but not shown
-here. See and .
+here. See `volcano_points()` and `volcano_polygon()`.
 
 First read in the volcano data with a single band, but three different
 attributes (variables). Note that each attribute is independently
 scaled.
 
+**Note** that to plot multiple attributes in one view, there are fewer
+options for plotting notably applying a legend. The method is to set the
+`mfrow` argument to `par()` to your desired layout, then call the
+`stars` plot method with `reset = FALSE, key.pos = NULL`. `twinkle`
+includes a simple wrapper function, `mplot()`, to manage this for you.
+The second attribute values are ‘flipped’ to dramatize the value ranges
+which are scaled separately.
+
+#### By attribute
+
 ``` r
-v_a <- volcano_multi(what = "attributes")
+v_a <- volcano_multi(what = "attributes") |>
+  rlang::set_names(c("volcano_1", "volcano_2", "volcano_3")) |>
+  dplyr::mutate(volcano_2 = abs(232 - volcano_2))
 # stars object with 2 dimensions and 3 attributes
 # attribute(s):
 #       v1               v2              v3        
@@ -144,21 +167,17 @@ v_a <- volcano_multi(what = "attributes")
 # x    1 87 6478705    10 NZGD49 / New Zealand Map ...    NA   NULL [x]
 # y    1 61 2668015   -10 NZGD49 / New Zealand Map ...    NA   NULL [y]
 
-par(mfrow = c(1,3))
-plot(v_a, attr = 1, reset = F, key.pos = NULL, main = 'volcano 1')
-plot(v_a, attr = 2, reset = F, key.pos = NULL, main = 'volcano 2')
-plot(v_a, attr = 3, reset = F, key.pos = NULL, main = 'volcano 3')
+mplot(v_a)
 ```
 
 ![](example_data_files/figure-gfm/volcano%20_attributes-1.png)<!-- -->
 
-``` r
-par(mfrow = c(1,1))
-```
+#### By band
 
 But we can reorganize so that instead of three different attributes with
 single bands that we have three bands for a single attribute. Note the
-plot scales all bands into the same color scale.
+plot scales all bands into the same color scale - something that does
+not happen when plotting multiple attributes.
 
 ``` r
 v_b <- volcano_multi(what = "bands")
@@ -182,7 +201,7 @@ plot(v_b)
 
 ![](example_data_files/figure-gfm/volcano_band-1.png)<!-- -->
 
-### Tiny Toy
+### Tiny Toy Dataset
 
 A multiband dataset with very small dimensions, with convenient polygons
 and points.
