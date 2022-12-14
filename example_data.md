@@ -139,13 +139,13 @@ First read in the volcano data with a single band, but three different
 attributes (variables). Note that each attribute is independently
 scaled.
 
-**Note** that to plot multiple attributes in one view, there are fewer
-options for plotting notably applying a legend. The method is to set the
-`mfrow` argument to `par()` to your desired layout, then call the
-`stars` plot method with `reset = FALSE, key.pos = NULL`. `twinkle`
-includes a simple wrapper function, `mplot()`, to manage this for you.
-The second attribute values are ‘flipped’ to dramatize the value ranges
-which are scaled separately.
+> **Note** that to plot multiple attributes in one view, there are fewer
+> options for plotting notably applying a legend. The method is to set
+> the `mfrow` argument to `par()` to your desired layout, then call the
+> `stars` plot method with `reset = FALSE, key.pos = NULL`. `twinkle`
+> includes a simple wrapper function, `mplot()`, to manage this for you.
+> The second attribute values are ‘flipped’ to dramatize the value
+> ranges which are scaled separately.
 
 #### By attribute
 
