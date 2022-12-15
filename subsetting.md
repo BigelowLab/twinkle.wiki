@@ -47,11 +47,11 @@ attention to slicing and the order of arguments to `[` which are usually
 customizable so the order of dimensions, other than attribute/variable
 is really use defined.
 
-| Action                                        | Subset                  | Tidy                                                                        | Outcome        |
-|-----------------------------------------------|-------------------------|-----------------------------------------------------------------------------|----------------|
-| [select attributes(s)](#select-attributes)    | toy\[‘A’\]              | select(toy, A)                                                              | `stars` object |
-| [extract entire array](#extract-entire-array) | toy\[\[‘A’\]\]          | pull(toy, A)                                                                | n-d array      |
-| [slice](#slice)                               | toy\[2,1:3, 6:10, 2:3\] | select(toy, B) \|\> slice(x, 1:3) \|\> slice(y, 6:10) \|\> slice(band, 2:3) | `stars` object |
+| Action                                        | Subset                | Tidy                                                                        | Outcome        |
+|-----------------------------------------------|-----------------------|-----------------------------------------------------------------------------|----------------|
+| [select attributes(s)](#select-attributes)    | toy\[‘A’\]            | select(toy, A)                                                              | `stars` object |
+| [extract entire array](#extract-entire-array) | toy\[\[‘A’\]\]        | pull(toy, A)                                                                | n-d array      |
+| [slice](#slice)                               | toy\[2,1:3,6:10,2:3\] | select(toy, B) \|\> slice(x, 1:3) \|\> slice(y, 6:10) \|\> slice(band, 2:3) | `stars` object |
 
 #### select attributes
 
