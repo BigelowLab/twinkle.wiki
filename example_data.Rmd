@@ -154,7 +154,7 @@ mplot(v_a)
 But we can reorganize so that instead of three different attributes with single bands that we have three bands for a single attribute.  Note the plot scales all bands into the same color scale - something that does not happen when plotting multiple attributes.
 
 ```{r volcano_band}
-v_b <- volcano_multi(what = "bands")
+v_b <- volcano_multi(what = "bands", threshold = 120)
 # stars object with 3 dimensions and 1 attribute
 # attribute(s):
 #        X         

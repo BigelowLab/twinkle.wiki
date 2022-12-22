@@ -180,7 +180,7 @@ plot scales all bands into the same color scale - something that does
 not happen when plotting multiple attributes.
 
 ``` r
-v_b <- volcano_multi(what = "bands")
+v_b <- volcano_multi(what = "bands", threshold = 120)
 # stars object with 3 dimensions and 1 attribute
 # attribute(s):
 #        X         

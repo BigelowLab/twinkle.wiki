@@ -28,8 +28,13 @@ x <- list(
   stars::read_stars(system.file("datasets/20140601-20140630-sst_slope.tif", 
                                        package = "twinkle"))[,,,1:2],
   stars::read_stars(system.file("datasets/20140601-20140630-sst_cum.tif", 
-                                       package = "twinkle"))[,,,1:2] ) %>%
-  bind_stars(along = 1, nms = c("sst", "slope", "cum"))
+                                       package = "twinkle"))[,,,1:2] ) |>
+  bind_attrs() |>
+  rlang::set_names(c("sst", "slope", "cum")) |>
+  stars::st_set_dimensions("band",
+                           names = "date",
+                           point = TRUE,
+                           values = as.Date(c("2014-06-01", "2014-06-02")))
 
 poly <- sf::read_sf(system.file("datasets/penbay-polygons.gpkg", package = 'twinkle'))
 ```
@@ -130,9 +135,13 @@ par(mfrow = c(1,1))
 
 ### Avoid specified points
 
+We generate some points to avoid; note that we rename the 'band' variable to be 'date' to 
+match the band name in `x`.
+
 ```{r sample_avoid}
-suppressMessages(avoid_pts <- random_points(x, n = 50, polygon = poly))
-suppressMessages(pts <- random_points(x, n = 100, points = avoid_pts, polygon  = poly))
+avoid_pts <- random_points(x, n = 50, polygon = poly) |>
+  dplyr::rename(date = band)
+pts <- random_points(x, n = 100, points = avoid_pts, polygon  = poly)
 
 par(mfrow = c(1,2))
 i <- 1
@@ -140,8 +149,8 @@ plot(x[1,,,i], reset = FALSE, key.pos = NULL,
    main = paste("sst", i),
    add.geom = list(sf::st_geometry(dplyr::filter(pts, band == i)), 
                    col = "orange", pch = 19))
-plot(poly, add = TRUE, border = "pink", col = NA)
-plot(sf::st_geometry(dplyr::filter(avoid_pts, band == i)), add = TRUE,
+plot(sf::st_geometry(poly), add = TRUE, border = "pink", col = NA)
+plot(sf::st_geometry(dplyr::filter(avoid_pts, date == i)), add = TRUE,
      pch = 0, col = "steelblue")
 
 i <- 2
@@ -149,8 +158,8 @@ plot(x[1,,,i], reset = FALSE, key.pos = NULL,
    main = paste("sst", i),
    add.geom = list(sf::st_geometry(dplyr::filter(rnd_pts, band == i)), 
                    col = "olivedrab", pch = 19))
-plot(poly, add = TRUE, border = "pink", col = NA)
-plot(sf::st_geometry(dplyr::filter(avoid_pts, band == i)), add = TRUE, 
+plot(sf::st_geometry(poly), add = TRUE, border = "pink", col = NA)
+plot(sf::st_geometry(dplyr::filter(avoid_pts, date == i)), add = TRUE, 
      pch = 0, col = "yellow")
 par(mfrow = c(1,1))
 ```

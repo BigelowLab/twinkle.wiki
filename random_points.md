@@ -31,8 +31,13 @@ x <- list(
   stars::read_stars(system.file("datasets/20140601-20140630-sst_slope.tif", 
                                        package = "twinkle"))[,,,1:2],
   stars::read_stars(system.file("datasets/20140601-20140630-sst_cum.tif", 
-                                       package = "twinkle"))[,,,1:2] ) %>%
-  bind_stars(along = 1, nms = c("sst", "slope", "cum"))
+                                       package = "twinkle"))[,,,1:2] ) |>
+  bind_attrs() |>
+  rlang::set_names(c("sst", "slope", "cum")) |>
+  stars::st_set_dimensions("band",
+                           names = "date",
+                           point = TRUE,
+                           values = as.Date(c("2014-06-01", "2014-06-02")))
 
 poly <- sf::read_sf(system.file("datasets/penbay-polygons.gpkg", package = 'twinkle'))
 ```
@@ -67,11 +72,11 @@ Let’s look at the contents of the random points (see below). In addition
 to the data values (sst, slope and cum) at each point, we also retrieve
 some simple navigation information about each point.
 
--   *geometry* in this case 2d POINT at cell centers,
--   *index* a three dimensional index to the col/row/band location,
--   *cell* a 2 dimensional index to each cell within a band,
--   *col/row* row and column indices,
--   *band* the band index number (not the band value).
+- *geometry* in this case 2d POINT at cell centers,
+- *index* a three dimensional index to the col/row/band location,
+- *cell* a 2 dimensional index to each cell within a band,
+- *col/row* row and column indices,
+- *band* the band index number (not the band value).
 
 <!-- -->
 
@@ -151,9 +156,13 @@ par(mfrow = c(1,1))
 
 ### Avoid specified points
 
+We generate some points to avoid; note that we rename the ‘band’
+variable to be ‘date’ to match the band name in `x`.
+
 ``` r
-suppressMessages(avoid_pts <- random_points(x, n = 50, polygon = poly))
-suppressMessages(pts <- random_points(x, n = 100, points = avoid_pts, polygon  = poly))
+avoid_pts <- random_points(x, n = 50, polygon = poly) |>
+  dplyr::rename(date = band)
+pts <- random_points(x, n = 100, points = avoid_pts, polygon  = poly)
 
 par(mfrow = c(1,2))
 i <- 1
@@ -161,8 +170,8 @@ plot(x[1,,,i], reset = FALSE, key.pos = NULL,
    main = paste("sst", i),
    add.geom = list(sf::st_geometry(dplyr::filter(pts, band == i)), 
                    col = "orange", pch = 19))
-plot(poly, add = TRUE, border = "pink", col = NA)
-plot(sf::st_geometry(dplyr::filter(avoid_pts, band == i)), add = TRUE,
+plot(sf::st_geometry(poly), add = TRUE, border = "pink", col = NA)
+plot(sf::st_geometry(dplyr::filter(avoid_pts, date == i)), add = TRUE,
      pch = 0, col = "steelblue")
 
 i <- 2
@@ -170,8 +179,8 @@ plot(x[1,,,i], reset = FALSE, key.pos = NULL,
    main = paste("sst", i),
    add.geom = list(sf::st_geometry(dplyr::filter(rnd_pts, band == i)), 
                    col = "olivedrab", pch = 19))
-plot(poly, add = TRUE, border = "pink", col = NA)
-plot(sf::st_geometry(dplyr::filter(avoid_pts, band == i)), add = TRUE, 
+plot(sf::st_geometry(poly), add = TRUE, border = "pink", col = NA)
+plot(sf::st_geometry(dplyr::filter(avoid_pts, date == i)), add = TRUE, 
      pch = 0, col = "yellow")
 ```
 
@@ -186,10 +195,10 @@ par(mfrow = c(1,1))
 As shown above, you can specify a combination of polygons to search
 within, points to avoid, and `na.rm`. The order of operation is…
 
--   select n\*m points at random either at large or within `polygon` if
-    provided,
+- select n\*m points at random either at large or within `polygon` if
+  provided,
 
--   remove NAs if `na.rm = TRUE`,
+- remove NAs if `na.rm = TRUE`,
 
--   avoid specified points is `!is.null(points)` Note that it’s actually
-    cells to avoid as identified by the specified points.
+- avoid specified points is `!is.null(points)` Note that it’s actually
+  cells to avoid as identified by the specified points.
