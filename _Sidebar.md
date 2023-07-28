@@ -6,6 +6,7 @@
 
 + [Example Data](example_data)
 + [Subsetting](subsetting)
++ [Masking](masking)
 + [Geometry](geometry)
 + [Random Points](random_points)
 + [Points Geometry](points_geometry)
